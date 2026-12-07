@@ -108,6 +108,44 @@ const _noSell =
     'We do not sell your data, show ads, or track you across apps or sites.';
 
 final _apps = <String, _App>{
+  'famfi': const _App(
+    'FamFi',
+    [
+      (
+        'Who we are',
+        'FamFi is a shared household money app made by Supremo Labs. Questions or requests: $_email.',
+      ),
+      (
+        'What we collect',
+        'To sign you in we use Sign in with Apple; we receive a user ID from Apple, not your email or name. We store the name you type for your household, and what you enter in the app: accounts and balances, bills, transactions, paydays, budgets, goals and receipt photos you attach. It is stored with Google Firebase (Authentication and Cloud Firestore) so the members of your household see the same data. $_noSell',
+      ),
+      (
+        'Who can see it',
+        'Only the members of your household. Personal bills and their payments are visible to you alone. We do not share your data with anyone else.',
+      ),
+      (
+        'On your device',
+        'A copy is kept on your phone so the app works offline. Receipt text is read on your device; the photo is only uploaded to your household if you attach it. Camera and Photos are used only to attach receipts.',
+      ),
+      (
+        'Deleting your account',
+        'In the app: on the Accounts tab, tap the Household button (two people), then Delete account. This deletes your login, your personal bills and your place in the household, and revokes FamFi\'s Sign in with Apple access. If you are the last member, the household and all its data are deleted too. The copy on your phone goes when you delete the app. You can also email $_email.',
+      ),
+      _children,
+      _changes,
+    ],
+    [
+      _contact,
+      (
+        'How do I invite someone?',
+        'On the Accounts tab, tap the Household button and share the 6-character code, and have them sign in with Apple and tap Join. Codes work for 10 minutes.',
+      ),
+      (
+        'How do I delete my account?',
+        'On the Accounts tab, tap the Household button (two people), then Delete account.',
+      ),
+    ],
+  ),
   'diamo': const _App(
     'DiaMo',
     [

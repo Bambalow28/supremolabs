@@ -300,6 +300,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Groceries'));
     await tester.pumpAndSettle();
+    // Opens on the current period; the seed's purchase is back in September.
+    final sep = find.descendant(
+      of: find.byType(BudgetDetailDrawer),
+      matching: find.text('Sep'),
+    );
+    await tester.ensureVisible(sep);
+    await tester.pumpAndSettle();
+    await tester.tap(sep);
+    await tester.pumpAndSettle();
     expect(find.textContaining('Transactions · 1'), findsOneWidget);
     expect(
       find.descendant(
@@ -308,6 +317,8 @@ void main() {
       ),
       findsOneWidget,
     );
+    await tester.ensureVisible(find.text('Edit'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
     expect(find.text('Edit budget'), findsOneWidget);
@@ -393,4 +404,57 @@ void main() {
       expect(lines, hasLength(3));
     },
   );
+
+  // Debt mode's transfers option: the rail's setting and frozen note, and
+  // the Bills tab's transfer log, at desktop and tablet widths.
+  for (final size in [Size(1440, 900), Size(768, 1024)]) {
+    testWidgets('transfers mode lays out at $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final now = DateTime.now();
+      final first = DateTime(now.year, now.month, 1);
+      SharedPreferences.setMockInitialValues({
+        'juwa_wealth_v3': jsonEncode({
+          ...seed,
+          'accounts': [
+            ...seed['accounts'] as List,
+            {
+              'id': 'loc',
+              'name': 'Scotia LOC',
+              'icon': 'bank',
+              'color': 'cobalt',
+              'kind': 'loc',
+              'owner': 'joint',
+              'balance': -20000,
+              'secondOpening': -7000,
+            },
+          ],
+          'transactions': [
+            ...seed['transactions'] as List,
+            {
+              'id': 'p',
+              'accountId': 'loc',
+              'amount': 400,
+              'date': first.toIso8601String(),
+              'name': 'Payment',
+              'by': 'judy',
+              'who': 'judy',
+            },
+          ],
+          'debtMode': true,
+          'transfersFrom': transfersDay(first),
+        }),
+      });
+      await tester.pumpWidget(await _console());
+      await tester.pumpAndSettle();
+      expect(find.textContaining('stopped growing'), findsOneWidget);
+      expect(find.text('Starting'), findsOneWidget);
+      expect(find.textContaining('keeps the \$7,000.00 owed'), findsOneWidget);
+      await tester.tap(find.text('Bills').first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining("Judy's transfers"), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

@@ -134,6 +134,7 @@ class WalletRail extends StatelessWidget {
                     first: store.debtOf(Owner.first),
                     second: store.debtOf(second),
                   ),
+                  FrozenNote(store: store),
                   if (store.titaOwed.abs() >= 0.005) ...[
                     const SizedBox(height: 6),
                     TitaKey(owed: store.titaOwed),
@@ -181,6 +182,7 @@ class WalletRail extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (store.debtMode) TransfersSetting(store: store),
               ],
             ),
           ),

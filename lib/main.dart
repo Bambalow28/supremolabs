@@ -1,11 +1,9 @@
-import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:http/http.dart' as http;
 import 'products/marketpulse/mp_proxy.dart';
-import 'app/backends.dart';
 import 'app/router.dart';
 import 'theme/sl_theme.dart';
 
@@ -13,8 +11,9 @@ void main() async {
   // Clean paths (/travelsync) instead of hash URLs (/#/travelsync).
   usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
-  // Backends start in the background; only the pages that need one wait.
-  unawaited(startBackends());
+  // Backends start lazily: `backendsReady` (BackendGate, hoopsync stats,
+  // travelsync search) boots them on first use, so marketing pages never pay
+  // for five Firebase apps and their auth iframes.
   await MPProxy.load();
   // MarketPulse's console reaches feeds through MPClient; see mp_proxy.dart.
   http.runWithClient(() => runApp(const SupremoLabsApp()), MPClient.new);

@@ -3,7 +3,9 @@
 // no per-account math the phone doesn't do either).
 import 'package:flutter/material.dart';
 import 'package:juwa_wealth/models.dart';
+import 'package:intl/intl.dart';
 import 'package:juwa_wealth/store.dart';
+import 'package:juwa_wealth/ui/budget/period_widgets.dart';
 import 'package:juwa_wealth/widgets.dart';
 
 import '../ff_theme.dart';
@@ -26,11 +28,23 @@ class BudgetPanel extends StatefulWidget {
 }
 
 class _BudgetPanelState extends State<BudgetPanel> {
+  /// Months from the current one: -1 is last month.
+  int _month = 0;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final store = widget.store;
-    final spentAll = store.budgets.fold(0.0, (s, b) => s + store.spentNow(b));
+    final now = DateTime.now();
+    final range = store.budgetMonthRange(now, 12);
+    final month = _month.clamp(range.first, range.last);
+    final day = JuwaStore.monthRef(now, month);
+    final counted = store.monthTotalBudgets;
+    final countedTarget = counted.fold(0.0, (s, b) => s + b.monthlyTarget);
+    final spentAll = store.budgets.fold(
+      0.0,
+      (s, b) => s + store.spentNow(b, day),
+    );
     final targetAll = store.budgets.fold(0.0, (s, b) => s + b.monthlyTarget);
 
     return Padding(
@@ -98,11 +112,56 @@ class _BudgetPanelState extends State<BudgetPanel> {
             ],
           ),
           const SizedBox(height: 20),
+          if (store.budgets.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 10),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${DateFormat('MMMM yyyy').format(DateTime(now.year, now.month + month))}'
+                    '${counted.length < store.budgets.length ? ' · monthly budgets' : ''}',
+                    style: ff(15, weight: FontWeight.w700, color: c.ink),
+                  ),
+                  const SizedBox(height: 14),
+                  PeriodBars(
+                    bars: [
+                      for (var m = range.first; m <= range.last; m++)
+                        (
+                          label: DateFormat.MMM().format(
+                            DateTime(now.year, now.month + m),
+                          ),
+                          spent: counted.fold(
+                            0.0,
+                            (s, b) =>
+                                s +
+                                store.spentNow(b, JuwaStore.monthRef(now, m)),
+                          ),
+                          target: countedTarget,
+                        ),
+                    ],
+                    selected: month - range.first,
+                    onSelected: (i) => setState(() => _month = range.first + i),
+                    color: c.ink,
+                    overColor: c.bad,
+                    height: 96,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           _Table(
             store: store,
+            day: day,
             onOpen: (b) => openBudgetDetail(
               store,
               b,
+              day: day,
               openDrawer: widget.openDrawer,
               closeDrawer: widget.closeDrawer,
             ),
@@ -118,10 +177,12 @@ class _BudgetPanelState extends State<BudgetPanel> {
 
 class _Table extends StatelessWidget {
   final JuwaStore store;
+  final DateTime day;
   final void Function(Budget) onOpen;
   final VoidCallback onAddNew;
   const _Table({
     required this.store,
+    required this.day,
     required this.onOpen,
     required this.onAddNew,
   });
@@ -210,6 +271,7 @@ class _Table extends StatelessWidget {
               index: i,
               child: _BudgetRow(
                 store: store,
+                day: day,
                 budget: b,
                 onTap: () => onOpen(b),
               ),
@@ -241,10 +303,12 @@ class _Table extends StatelessWidget {
 
 class _BudgetRow extends StatelessWidget {
   final JuwaStore store;
+  final DateTime day;
   final Budget budget;
   final VoidCallback onTap;
   const _BudgetRow({
     required this.store,
+    required this.day,
     required this.budget,
     required this.onTap,
   });
@@ -252,8 +316,8 @@ class _BudgetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final spent = store.spentNow(budget);
-    final remaining = store.budgetRemaining(budget);
+    final spent = store.spentNow(budget, day);
+    final remaining = store.budgetRemaining(budget, day);
     final over = remaining < 0;
     return Material(
       color: Colors.transparent,

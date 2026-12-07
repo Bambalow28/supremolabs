@@ -138,6 +138,12 @@ class _LiveTickerState extends State<_LiveTicker> {
     _ticker = widget.vsync.createTicker(_tick)..start();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ticker.muted = MediaQuery.disableAnimationsOf(context);
+  }
+
   void _tick(Duration elapsed) {
     if (!_controller.hasClients) return;
     const pxPerSecond = 36.0;

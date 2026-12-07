@@ -31,7 +31,18 @@ class _HeroCardFanState extends State<HeroCardFan>
     _bob = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 6),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduced motion: hold the fan still instead of bobbing forever.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _bob.stop();
+    } else if (!_bob.isAnimating) {
+      _bob.repeat();
+    }
   }
 
   @override

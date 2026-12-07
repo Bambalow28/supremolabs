@@ -13,6 +13,7 @@ import 'package:juwa_wealth/ui/transactions/receipt_slip.dart';
 import 'package:juwa_wealth/ui/transactions/transactions_screen.dart'
     show dayLabel, newestFirst;
 import 'package:juwa_wealth/ui/bills/bills_screen.dart' show freqLabel;
+import 'package:juwa_wealth/ui/budget/period_widgets.dart';
 import 'package:juwa_wealth/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -593,6 +594,13 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
   late String? _who = widget.transaction?.who;
   late double? _secondPart = widget.transaction?.secondPart;
   late String? _categoryId = widget.transaction?.categoryId;
+
+  /// Counts toward the budget period after the purchase's own.
+  late bool _nextPeriod = widget.transaction?.budgetOn != null;
+
+  Budget? get _budget => _received
+      ? null
+      : widget.store.budgets.where((b) => b.id == _categoryId).firstOrNull;
   late final _secondPays = TextEditingController(
     text: widget.transaction?.secondPays?.toStringAsFixed(2) ?? '',
   );
@@ -687,6 +695,7 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
       who: _who,
       secondPart: _who == splitCustom ? _secondPart : null,
       contribution: widget.transaction?.contribution ?? false,
+      budgetOn: _nextPeriod ? _budget?.periodEnd(_date) : null,
       secondPays: !_received && _categoryId == ryanCategory.id
           ? AmountField.parse(_secondPays.text)?.abs()
           : null,
@@ -809,6 +818,13 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
                 setState(() => _categoryId = on ? ryanCategory.id : null),
           ),
         ],
+        if (_budget case final budget?)
+          BudgetPeriodPicker(
+            budget: budget,
+            date: _date,
+            next: _nextPeriod,
+            onChanged: (v) => setState(() => _nextPeriod = v),
+          ),
         if (!_received && _categoryId == ryanCategory.id)
           DField(
             label: '${ryanCategory.name} pays',
@@ -821,6 +837,7 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
           DField(
             label: 'Who is this for',
             child: WhoPicker(
+              pairOnly: widget.store.inTransfers(_date),
               who: _who ?? defaultWho(account),
               secondPart: _secondPart,
               amount: (AmountField.parse(_amount.text) ?? 0).abs(),
@@ -837,7 +854,10 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
             signed:
                 (_received ? 1 : -1) *
                 (AmountField.parse(_amount.text) ?? 0).abs(),
-            split: editorSplit(account, _who, _secondPart, _categoryId),
+            split: widget.store.splitOn(
+              editorSplit(account, _who, _secondPart, _categoryId),
+              _date,
+            ),
             tita: _categoryId == titaCategory.id,
             replacing: widget.transaction,
           ),
@@ -1105,6 +1125,7 @@ class _BillDrawerState extends State<BillDrawer> {
           DField(
             label: 'Who is this for',
             child: WhoPicker(
+              pairOnly: widget.store.transfersFrom != null,
               who: _who ?? splitBoth,
               secondPart: _secondPart,
               amount: AmountField.parse(_amount.text) ?? 0,
@@ -1592,16 +1613,19 @@ void openAccountDetail(
   ),
 );
 
-/// Opens [b] with every transaction in its category; Edit swaps in the form.
+/// Opens [b] on the period containing [day] (today by default); Edit swaps in
+/// the form.
 void openBudgetDetail(
   JuwaStore store,
   Budget b, {
+  DateTime? day,
   required void Function(Widget drawer) openDrawer,
   required VoidCallback closeDrawer,
 }) => openDrawer(
   BudgetDetailDrawer(
     store: store,
     budget: b,
+    day: day,
     onClose: closeDrawer,
     openDrawer: openDrawer,
     onEdit: () =>
@@ -1697,6 +1721,15 @@ class TransactionDetailDrawer extends StatelessWidget {
                 ? 'Written automatically when the bill was paid.'
                 : 'Written automatically by a payday.',
             style: ff(12.5, color: c.muted),
+          ),
+        if (store.budgets.where((b) => b.id == tx.categoryId).firstOrNull
+            case final budget? when tx.budgetOn != null)
+          DRead(
+            label: 'Counts toward',
+            child: Text(
+              '${budget.periodName(budget.periodStart(tx.budgetOn!))} budget',
+              style: ff(14, color: c.ink),
+            ),
           ),
         if (tx.titaPart != null) ...[
           DRead(
@@ -1855,9 +1888,10 @@ class AccountDetailDrawer extends StatelessWidget {
 
 // ------------------------------------------------------- budget (detail)
 
-class BudgetDetailDrawer extends StatelessWidget {
+class BudgetDetailDrawer extends StatefulWidget {
   final JuwaStore store;
   final Budget budget;
+  final DateTime? day;
   final VoidCallback onClose;
   final VoidCallback onEdit;
   final void Function(Widget drawer) openDrawer;
@@ -1865,26 +1899,41 @@ class BudgetDetailDrawer extends StatelessWidget {
     super.key,
     required this.store,
     required this.budget,
+    this.day,
     required this.onClose,
     required this.onEdit,
     required this.openDrawer,
   });
 
   @override
-  Widget build(BuildContext context) {
+  State<BudgetDetailDrawer> createState() => _BudgetDetailDrawerState();
+}
+
+class _BudgetDetailDrawerState extends State<BudgetDetailDrawer> {
+  late DateTime _day = widget.day ?? DateTime.now();
+
+  @override
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: widget.store, builder: _body);
+
+  Widget _body(BuildContext context, Widget? _) {
     final c = context.c;
+    final store = widget.store;
     // Read live: the drawer outlives edits, so pick the current copy.
     final b =
-        store.budgets.where((x) => x.id == budget.id).firstOrNull ?? budget;
-    final spent = store.spentNow(b);
-    final left = store.budgetRemaining(b);
-    final manual = store.manualSpentNow(b);
-    final txs = store.transactions.where((t) => t.categoryId == b.id).toList()
-      ..sort((x, y) => y.date.compareTo(x.date));
+        store.budgets.where((x) => x.id == widget.budget.id).firstOrNull ??
+        widget.budget;
+    final periods = store.budgetPeriods(b, include: _day);
+    final shown = b.periodStart(_day);
+    final spent = store.spentNow(b, _day);
+    final left = store.budgetRemaining(b, _day);
+    final manual = store.manualSpentNow(b, _day);
+    final txs = store.budgetTransactions(b, _day);
+    final name = b.periodName(shown);
     return DrawerScaffold(
       title: b.name,
-      onClose: onClose,
-      action: _editButton(context, onEdit),
+      onClose: widget.onClose,
+      action: _editButton(context, widget.onEdit),
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1897,23 +1946,9 @@ class BudgetDetailDrawer extends StatelessWidget {
                     text: ffAmount(spent),
                     style: ff(30, weight: FontWeight.w800, color: c.ink),
                   ),
-                  TextSpan(
-                    text:
-                        '  of ${ffAmount(b.monthlyTarget)} this ${b.period.noun}',
-                  ),
+                  TextSpan(text: '  of ${ffAmount(b.monthlyTarget)} · $name'),
                 ],
               ),
-            ),
-            const SizedBox(height: 12),
-            BudgetBar(
-              spent: spent,
-              target: b.monthlyTarget,
-              color: budgetTone(c, b.color, spent, b.monthlyTarget),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              '${b.period.label} · restarts ${b.restartLabel.toLowerCase()}',
-              style: ff(12.5, color: c.faint),
             ),
             const SizedBox(height: 4),
             Text(
@@ -1923,6 +1958,26 @@ class BudgetDetailDrawer extends StatelessWidget {
                 weight: FontWeight.w600,
                 color: left < 0 ? c.bad : c.muted,
               ),
+            ),
+            const SizedBox(height: 16),
+            PeriodBars(
+              bars: [
+                for (final p in periods)
+                  (
+                    label: b.periodName(p, short: true),
+                    spent: store.spentNow(b, p),
+                    target: b.monthlyTarget,
+                  ),
+              ],
+              selected: periods.indexOf(shown),
+              onSelected: (i) => setState(() => _day = periods[i]),
+              color: b.color == null ? c.ink : swatchFor(b.color!).color,
+              overColor: c.bad,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              '${b.period.label} · restarts ${b.restartLabel.toLowerCase()}',
+              style: ff(12.5, color: c.faint),
             ),
             if (manual > 0)
               Padding(
@@ -1938,7 +1993,7 @@ class BudgetDetailDrawer extends StatelessWidget {
           label: 'Transactions · ${txs.length}',
           child: txs.isEmpty
               ? Text(
-                  'Nothing filed under ${b.name} yet.',
+                  'Nothing under ${b.name} in $name.',
                   style: ff(13.5, color: c.muted),
                 )
               : Column(
@@ -1949,8 +2004,8 @@ class BudgetDetailDrawer extends StatelessWidget {
                         onTap: () => openTransactionDetail(
                           store,
                           t,
-                          openDrawer: openDrawer,
-                          closeDrawer: onClose,
+                          openDrawer: widget.openDrawer,
+                          closeDrawer: widget.onClose,
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(

@@ -207,6 +207,7 @@ class _SessionCardState extends State<_SessionCard> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (MediaQuery.disableAnimationsOf(context)) return;
       setState(
         () => _remaining = _remaining > 0 ? _remaining - 1 : _startSeconds,
       );

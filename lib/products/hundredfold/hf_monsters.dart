@@ -218,11 +218,12 @@ class HfSprite extends CustomPainter {
       for (var x = 0; x < 12; x++) {
         final ch = m.art[y][x];
         final col = ch == 'e' && hunting ? const Color(0xFFFF4630) : m.pal[ch];
-        if (col != null)
+        if (col != null) {
           c.drawRect(
             Rect.fromLTWH(x * cell, y * cell, cell + .5, cell + .5),
             p..color = col,
           );
+        }
       }
     }
   }

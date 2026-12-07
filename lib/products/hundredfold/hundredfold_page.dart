@@ -226,10 +226,10 @@ class _PunchClockState extends State<_PunchClock> {
   @override
   void initState() {
     super.initState();
-    _t = Timer.periodic(
-      const Duration(seconds: 1),
-      (_) => setState(() => left = left <= 0 ? 3 * 3600 : left - 1),
-    );
+    _t = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (MediaQuery.disableAnimationsOf(context)) return;
+      setState(() => left = left <= 0 ? 3 * 3600 : left - 1);
+    });
   }
 
   @override
@@ -381,10 +381,10 @@ class _HuntersState extends State<_Hunters> {
   @override
   void initState() {
     super.initState();
-    _t = Timer.periodic(
-      const Duration(milliseconds: 1400),
-      (_) => setState(() => hunting = !hunting),
-    ); // eyes flick red as they do in the game
+    _t = Timer.periodic(const Duration(milliseconds: 1400), (_) {
+      if (MediaQuery.disableAnimationsOf(context)) return;
+      setState(() => hunting = !hunting);
+    }); // eyes flick red as they do in the game
   }
 
   @override
