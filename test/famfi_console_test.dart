@@ -457,4 +457,48 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a friends-owe-me expense opens with its checklist', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({
+      'juwa_wealth_v3': jsonEncode({
+        ...seed,
+        'transactions': [
+          ...seed['transactions'] as List,
+          {
+            'id': 'cine',
+            'accountId': 'vi',
+            'amount': -214.50,
+            'date': d('2026-09-26'),
+            'name': 'Cineplex',
+            'by': 'josh',
+            'ours': 71.50,
+            'friends': [
+              {'name': 'Mark'},
+              {'name': 'Ana', 'paid': true},
+            ],
+          },
+        ],
+        'debtMode': true,
+      }),
+    });
+    await tester.pumpWidget(await _console());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transactions').first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(_inLedger('Cineplex'));
+    await tester.pumpAndSettle();
+    await tester.tap(_inLedger('Cineplex'));
+    await tester.pumpAndSettle();
+    expect(find.text('Our part'), findsOneWidget);
+    expect(find.textContaining('1 of 2 paid'), findsOneWidget);
+    await tester.tap(find.text('Mark'));
+    await tester.pumpAndSettle();
+    expect(find.text('Friends all paid back'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

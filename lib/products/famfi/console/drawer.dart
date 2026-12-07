@@ -9,6 +9,7 @@ import 'package:juwa_wealth/models.dart';
 import 'package:juwa_wealth/store.dart';
 import 'package:juwa_wealth/ui/accounts/wallet_card.dart' show PhysicalCard;
 import 'package:juwa_wealth/ui/sides.dart';
+import 'package:juwa_wealth/ui/transactions/friends.dart';
 import 'package:juwa_wealth/ui/transactions/receipt_slip.dart';
 import 'package:juwa_wealth/ui/transactions/transactions_screen.dart'
     show dayLabel, newestFirst;
@@ -594,6 +595,12 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
   late String? _who = widget.transaction?.who;
   late double? _secondPart = widget.transaction?.secondPart;
   late String? _categoryId = widget.transaction?.categoryId;
+  late FriendsValue _friends = (
+    on: widget.transaction?.ours != null,
+    ours: widget.transaction?.ours,
+    friends: widget.transaction?.friends ?? const <FriendShare>[],
+  );
+  bool _friendsTried = false;
 
   /// Counts toward the budget period after the purchase's own.
   late bool _nextPeriod = widget.transaction?.budgetOn != null;
@@ -670,6 +677,13 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
     final amt = AmountField.parse(_amount.text);
     if (amt == null || amt == 0 || _accountId == null) return;
     if (whoIncomplete(_who, _secondPart)) return;
+    final friends = _received
+        ? (on: false, ours: null, friends: const <FriendShare>[])
+        : _friends;
+    if (FriendsEditor.error(friends, amt.abs()) != null) {
+      setState(() => _friendsTried = true);
+      return;
+    }
     final store = widget.store;
     final id = widget.transaction?.id ?? store.newId();
     final tx = Transaction(
@@ -699,6 +713,8 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
       secondPays: !_received && _categoryId == ryanCategory.id
           ? AmountField.parse(_secondPays.text)?.abs()
           : null,
+      ours: friends.on ? friends.ours : null,
+      friends: friends.on ? friends.friends : const [],
     );
     if (_editing) {
       await store.updateTransaction(tx);
@@ -837,7 +853,7 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
           DField(
             label: 'Who is this for',
             child: WhoPicker(
-              pairOnly: widget.store.inTransfers(_date),
+              transfers: widget.store.inTransfers(_date),
               who: _who ?? defaultWho(account),
               secondPart: _secondPart,
               amount: (AmountField.parse(_amount.text) ?? 0).abs(),
@@ -846,6 +862,13 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
                 _secondPart = part;
               }),
             ),
+          ),
+        if (!_received && !(widget.transaction?.contribution ?? false))
+          FriendsEditor(
+            initial: widget.transaction,
+            total: (AmountField.parse(_amount.text) ?? 0).abs(),
+            showErrors: _friendsTried,
+            onChanged: (v) => setState(() => _friends = v),
           ),
         if (account != null)
           TxImpactCard(
@@ -1125,7 +1148,8 @@ class _BillDrawerState extends State<BillDrawer> {
           DField(
             label: 'Who is this for',
             child: WhoPicker(
-              pairOnly: widget.store.transfersFrom != null,
+              transfers: widget.store.transfersFrom != null,
+              budgetHint: false,
               who: _who ?? splitBoth,
               secondPart: _secondPart,
               amount: AmountField.parse(_amount.text) ?? 0,
@@ -1678,6 +1702,7 @@ class TransactionDetailDrawer extends StatelessWidget {
             ),
           ],
         ),
+        if (tx.ours != null) FriendsChecklist(store: store, tx: tx),
         if (account != null)
           TxImpactCard(
             store: store,
