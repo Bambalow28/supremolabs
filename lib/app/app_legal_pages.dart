@@ -155,11 +155,11 @@ final _apps = <String, _App>{
       ),
       (
         'What we collect',
-        'To make an account: your email address (or Apple\'s private relay address if you use Sign in with Apple), a name, and an account ID. Plus what you add: diary entries, milestones, wishes, photos, and any posts or comments you share with the Village.',
+        'To make an account: your email address (or Apple\'s private relay address if you use Sign in with Apple, or the address on your Google account if you use Google), a name, and an account ID. Plus what you add: your baby\'s first name and birth date, diary entries, milestones, wishes, photos and videos, posts and comments, Circles you create or join, and Market listings.',
       ),
       (
         'How it is used',
-        'Only to run your diary and sync it across your devices. Entries start private. Only the ones you choose to Share with the Village are visible to other users, and you can unshare them at any time. $_noSell',
+        'Only to run your diary and sync it across your devices. Entries start private. Only the ones you choose to Share with the Village are visible to other users, and you can unshare them at any time. Circles are visible only to their members. Market listings are visible to the Circles you choose, or publicly if you make them public. $_noSell',
       ),
       (
         'Who stores it',
@@ -167,11 +167,15 @@ final _apps = <String, _App>{
       ),
       (
         'Reporting and blocking',
-        'Every Village post has a menu with Report post and Block user. We review reports within 24 hours.',
+        'Every Village post has a menu with Report post and Block user, and Circles have the same. We review reports within 24 hours.',
       ),
       (
-        'Camera and photos',
-        'Used only when you choose to attach a picture to an entry.',
+        'Camera, photos and videos',
+        'Used only when you choose to attach a picture or video to an entry, post or listing. We never read your library in the background.',
+      ),
+      (
+        'Notifications',
+        'If you allow them, DiaMo notifies you when someone responds to your post. You can turn them off in iOS Settings.',
       ),
       (
         'Deleting your data',
@@ -193,6 +197,36 @@ final _apps = <String, _App>{
       (
         'Someone is posting something harmful',
         'Open the post\'s menu and choose Report post or Block user. We act on reports within 24 hours.',
+      ),
+    ],
+    [
+      (
+        'Agreeing to these terms',
+        'By making a DiaMo account you agree to these terms. DiaMo is made by Supremo Labs. If you do not agree, please do not use the app.',
+      ),
+      (
+        'Your account',
+        'You must be 18 or older. Keep your sign-in secure; you are responsible for what happens under your account. You can delete it at any time in You, then Delete account.',
+      ),
+      (
+        'Your content',
+        'Your diary entries, photos, videos and posts stay yours. When you choose Share with the Village, post in a Circle or list something in the Market, you give us permission to show that content to the people you chose, for as long as it is shared. Unsharing or deleting it removes it from view.',
+      ),
+      (
+        'Be kind',
+        'No harassment, hate, nudity, violence, spam, scams or content that puts a child at risk. Do not post other people\'s children or private details without permission. We remove content and accounts that break these rules, and you can report or block anyone from a post\'s menu. We review reports within 24 hours.',
+      ),
+      (
+        'Market',
+        'The Market connects parents so they can sell, rent or give away baby items. Supremo Labs is not a party to any deal, does not handle payments and does not check items. Meet safely and use your own judgement.',
+      ),
+      (
+        'Not medical advice',
+        'Tips and posts in DiaMo come from other parents and general sources. They are not medical advice. Ask your doctor about your baby\'s health.',
+      ),
+      (
+        'Changes and contact',
+        'If these terms change, the date above changes. Questions: $_email.',
       ),
     ],
   ),
