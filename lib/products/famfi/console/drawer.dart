@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:juwa_wealth/models.dart';
 import 'package:juwa_wealth/store.dart';
 import 'package:juwa_wealth/ui/accounts/wallet_card.dart' show PhysicalCard;
+import 'package:juwa_wealth/ui/set_aside.dart';
 import 'package:juwa_wealth/ui/sides.dart';
 import 'package:juwa_wealth/ui/transactions/friends.dart';
 import 'package:juwa_wealth/ui/transactions/receipt_slip.dart';
@@ -673,6 +674,8 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
     if (d != null) setState(() => _date = DateTime(d.year, d.month, d.day));
   }
 
+  late bool _fill = !(widget.transaction?.noFill ?? false);
+
   Future<void> _save() async {
     final amt = AmountField.parse(_amount.text);
     if (amt == null || amt == 0 || _accountId == null) return;
@@ -709,6 +712,8 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
       who: _who,
       secondPart: _who == splitCustom ? _secondPart : null,
       contribution: widget.transaction?.contribution ?? false,
+      covers: widget.transaction?.covers,
+      noFill: _received && !_fill,
       budgetOn: _nextPeriod ? _budget?.periodEnd(_date) : null,
       secondPays: !_received && _categoryId == ryanCategory.id
           ? AmountField.parse(_secondPays.text)?.abs()
@@ -854,6 +859,11 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
             label: 'Who is this for',
             child: WhoPicker(
               transfers: widget.store.inTransfers(_date),
+              toTransfer:
+                  !_received &&
+                  account?.owner != Owner.second &&
+                  !(widget.transaction != null &&
+                      widget.store.isPaidBack(widget.transaction!)),
               who: _who ?? defaultWho(account),
               secondPart: _secondPart,
               amount: (AmountField.parse(_amount.text) ?? 0).abs(),
@@ -869,6 +879,27 @@ class _TransactionDrawerState extends State<TransactionDrawer> {
             total: (AmountField.parse(_amount.text) ?? 0).abs(),
             showErrors: _friendsTried,
             onChanged: (v) => setState(() => _friends = v),
+          ),
+        if (_received && account != null)
+          SetAsideFill(
+            store: widget.store,
+            draft: Transaction(
+              id: '',
+              accountId: account.id,
+              amount: (AmountField.parse(_amount.text) ?? 0).abs(),
+              date: _date,
+              name: '',
+              by: _by,
+              who: _who,
+              categoryId:
+                  _categoryId == ryanCategory.id ||
+                      _categoryId == titaCategory.id
+                  ? _categoryId
+                  : null,
+              contribution: widget.transaction?.contribution ?? false,
+            ),
+            on: _fill,
+            onChanged: (v) => setState(() => _fill = v),
           ),
         if (account != null)
           TxImpactCard(
@@ -998,6 +1029,16 @@ class _BillDrawerState extends State<BillDrawer> {
   late String? _accountId = widget.bill?.accountId;
   late String? _who = widget.bill?.who;
   late double? _secondPart = widget.bill?.secondPart;
+  late bool _holds = widget.bill?.setAside != null;
+  late final _parts = {
+    for (final o in Owner.people)
+      o.id: TextEditingController(
+        text: switch (widget.bill?.setAside?[o.id]) {
+          final v? => AmountField.format(v),
+          null => '',
+        },
+      ),
+  };
 
   bool get _editing => widget.bill != null;
 
@@ -1005,6 +1046,9 @@ class _BillDrawerState extends State<BillDrawer> {
   void dispose() {
     _amount.dispose();
     _name.dispose();
+    for (final p in _parts.values) {
+      p.dispose();
+    }
     super.dispose();
   }
 
@@ -1046,6 +1090,14 @@ class _BillDrawerState extends State<BillDrawer> {
       accountId: _accountId,
       who: _who,
       secondPart: _who == splitCustom ? _secondPart : null,
+      personal: widget.bill?.personal ?? false,
+      setAside: _holds && !(widget.bill?.personal ?? false)
+          ? {
+              for (final e in _parts.entries)
+                if (AmountField.parse(e.value.text) case final v? when v > 0)
+                  e.key: v,
+            }
+          : null,
     );
     if (_editing) {
       await store.updateBill(bill);
@@ -1170,6 +1222,32 @@ class _BillDrawerState extends State<BillDrawer> {
             ),
           ),
         ),
+        if (!(widget.bill?.personal ?? false) &&
+            widget.store.canSetAside(_accountId)) ...[
+          DField(
+            label: 'Set aside from transfers',
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Every transfer into the account keeps this much.',
+                    style: ff(12.5, color: c.muted),
+                  ),
+                ),
+                Switch.adaptive(
+                  value: _holds,
+                  onChanged: (v) => setState(() => _holds = v),
+                ),
+              ],
+            ),
+          ),
+          if (_holds)
+            for (final o in Owner.people)
+              DField(
+                label: 'From ${o.title}, each transfer',
+                child: DAmount(controller: _parts[o.id]!),
+              ),
+        ],
         if (widget.bill != null)
           OutlinedButton(
             onPressed: () => _confirm(
@@ -1703,6 +1781,15 @@ class TransactionDetailDrawer extends StatelessWidget {
           ],
         ),
         if (tx.ours != null) FriendsChecklist(store: store, tx: tx),
+        if (tx.amount > 0 && tx.setAside != null)
+          DRead(
+            label: 'Set aside',
+            child: SetAsideSplit(
+              store: store,
+              split: tx.setAside!,
+              amount: tx.amount,
+            ),
+          ),
         if (account != null)
           TxImpactCard(
             store: store,

@@ -453,7 +453,7 @@ void main() {
       expect(find.textContaining('keeps the \$7,000.00 owed'), findsOneWidget);
       await tester.tap(find.text('Bills').first);
       await tester.pumpAndSettle();
-      expect(find.textContaining("Judy's transfers"), findsOneWidget);
+      expect(find.textContaining('Judy sends you'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

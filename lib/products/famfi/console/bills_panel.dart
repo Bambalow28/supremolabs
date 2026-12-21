@@ -1,6 +1,7 @@
 // Bills tab: a month calendar plus the before/later due lists, matching
 // BillsScreen's grouping (occurrences before the next payday vs. after).
 import 'package:flutter/material.dart';
+import 'package:juwa_wealth/ui/set_aside.dart';
 import 'package:juwa_wealth/models.dart';
 import 'package:juwa_wealth/store.dart';
 import 'package:juwa_wealth/ui/bills/cycle_card.dart';
@@ -157,6 +158,10 @@ class _BillsPanelState extends State<BillsPanel> {
             ],
           ),
           const SizedBox(height: 20),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: SetAsideCard(store: store),
+          ),
           if (store.debtMode && Owner.second != null)
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),

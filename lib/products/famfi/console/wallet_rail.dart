@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:juwa_wealth/models.dart';
 import 'package:juwa_wealth/store.dart';
 import 'package:juwa_wealth/ui/accounts/accounts_screen.dart' show OweView;
+import 'package:juwa_wealth/ui/accounts/free_card.dart';
 import 'package:juwa_wealth/ui/accounts/wallet_card.dart' show WalletCard;
 import 'package:juwa_wealth/ui/sides.dart';
 import 'package:juwa_wealth/widgets.dart';
@@ -149,6 +150,10 @@ class WalletRail extends StatelessWidget {
                       spacing: -0.9,
                     ),
                   ),
+                if (!loading && ownerFilter == null && !owing) ...[
+                  const SizedBox(height: 12),
+                  FreeCard(store: store),
+                ],
                 const SizedBox(height: 14),
                 if (store.debtAccounts.isNotEmpty) ...[
                   SegmentedTabs(
@@ -486,6 +491,7 @@ class _RailCard extends StatelessWidget {
                 account: account,
                 balance: store.balanceOf(account.id),
                 sides: sidesFor(store, account),
+                held: store.setAsideOn(account.id),
               ),
             ),
           ),
