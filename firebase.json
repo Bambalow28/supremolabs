@@ -1,6 +1,8 @@
 {
   "hosting": {
     "public": "build/web",
+    "cleanUrls": true,
+    "trailingSlash": false,
     "predeploy": [
       "sh tool/build.sh"
     ],
@@ -47,5 +49,19 @@
         }
       }
     }
-  }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "hushlist",
+      "ignore": [
+        "node_modules",
+        "*.test.js"
+      ]
+    }
+  ]
 }

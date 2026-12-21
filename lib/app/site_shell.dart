@@ -11,6 +11,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/products.dart';
+import '../products/hushlist/doc/hl_doc.dart';
+import '../products/hushlist/doc/hl_doc_stub.dart'
+    if (dart.library.js_interop) '../products/hushlist/doc/hl_doc_web.dart'
+    as doc;
 import '../theme/sl_theme.dart';
 import 'motion.dart';
 
@@ -106,6 +110,11 @@ class SiteShell extends StatefulWidget {
   /// Lets a page that must follow or steer the scroll own it.
   final ScrollController? controller;
 
+  /// On a phone the browser scrolls the page (smooth, and clear of Safari's
+  /// bars) instead of the app — the same host the home page uses. Only for
+  /// routes the bootstrap mounts in the document (web/flutter_bootstrap.js).
+  final bool docScroll;
+
   const SiteShell({
     super.key,
     required this.children,
@@ -113,6 +122,7 @@ class SiteShell extends StatefulWidget {
     this.trailing,
     this.maxWidth = slMaxContentWidth,
     this.controller,
+    this.docScroll = false,
   });
 
   @override
@@ -123,8 +133,15 @@ class _SiteShellState extends State<SiteShell> {
   late final _scroll = widget.controller ?? ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.docScroll) doc.docRemount();
+  }
+
+  @override
   void dispose() {
     if (widget.controller == null) _scroll.dispose();
+    if (widget.docScroll) doc.docLeave();
     super.dispose();
   }
 
@@ -132,30 +149,57 @@ class _SiteShellState extends State<SiteShell> {
   Widget build(BuildContext context) {
     final bodyGround = widget.ground ?? SLColors.ground;
     final line = currentLineColor(context);
-    return Scaffold(
+    Widget scroller(ScrollPhysics? physics, EdgeInsets padding) =>
+        SingleChildScrollView(
+          controller: _scroll,
+          physics: physics,
+          padding: padding,
+          child: Column(
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: _Nav(
+                  trailing: widget.trailing,
+                  maxWidth: widget.maxWidth,
+                ),
+              ),
+              SLRule(color: line, maxWidth: widget.maxWidth),
+              ...widget.children,
+              _LinerNotes(maxWidth: widget.maxWidth),
+              Container(
+                color: bodyGround,
+                width: double.infinity,
+                child: _Footer(line: line, maxWidth: widget.maxWidth),
+              ),
+            ],
+          ),
+        );
+    // Nav scrolls away with the rest of the page — not a fixed bar — and
+    // stays transparent so the route's own ground shows through.
+    final scaffold = Scaffold(
       backgroundColor: bodyGround,
-      // Nav scrolls away with the rest of the page — not a fixed bar — and
-      // stays transparent so the route's own ground shows through.
-      body: SingleChildScrollView(
-        controller: _scroll,
-        child: Column(
-          children: [
-            SizedBox(
-              width: double.infinity,
-              child: _Nav(trailing: widget.trailing, maxWidth: widget.maxWidth),
-            ),
-            SLRule(color: line, maxWidth: widget.maxWidth),
-            ...widget.children,
-            _LinerNotes(maxWidth: widget.maxWidth),
-            Container(
-              color: bodyGround,
-              width: double.infinity,
-              child: _Footer(line: line, maxWidth: widget.maxWidth),
-            ),
-          ],
-        ),
-      ),
+      body: widget.docScroll
+          ? DocScrollHost(
+              controller: _scroll,
+              topColor: bodyGround,
+              bottomColor: bodyGround,
+              builder: (context, physics) {
+                final pad = MediaQuery.paddingOf(context);
+                return scroller(
+                  physics,
+                  EdgeInsets.only(
+                    top: pad.top,
+                    bottom: pad.bottom +
+                        (doc.docScrollSupported() ? doc.docBars().bottom : 0),
+                  ),
+                );
+              },
+            )
+          : scroller(null, EdgeInsets.zero),
     );
+    return widget.docScroll
+        ? PageFrame(child: WindowFrame(child: scaffold))
+        : scaffold;
   }
 }
 

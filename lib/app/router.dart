@@ -11,11 +11,15 @@ import '../products/esync/esync_page.dart';
 import '../products/famfi/famfi_console_page.dart';
 import '../products/famfi/famfi_page.dart';
 import '../products/hoopsync/hoopsync_page.dart';
+import '../products/hushlist/app/hl_app_page.dart';
+import '../products/hushlist/app/hl_invite_page.dart';
+import '../products/hushlist/hushlist_page.dart';
 import '../products/hundredfold/hundredfold_legal_page.dart';
 import '../products/hundredfold/hundredfold_page.dart';
 import '../products/marketpulse/marketpulse_console_page.dart';
 import '../products/marketpulse/marketpulse_page.dart';
 import '../products/notesync/notesync_page.dart';
+import '../products/stakehouse_redirect.dart';
 import '../products/plansync/desk/desk_page.dart';
 import '../products/plansync/plansync_page.dart';
 import '../products/stanverse/desk/stanverse_desk_page.dart';
@@ -62,11 +66,14 @@ final pages = <String, WidgetBuilder>{
   '/stanverse/marketplace': (_) => StanversePage(initialSection: 'marketplace'),
   // Private back office — deliberately not linked from any public page.
   '/stanverse/desk': (_) => const BackendGate(child: StanverseDeskPage()),
+  '/stakehouse': (_) => const StakehouseRedirect(),
   '/esync': (_) => const ESyncPage(),
   '/esync/charges': (_) => const ESyncPage(initialSection: 'charges'),
   '/esync/service': (_) => const ESyncPage(initialSection: 'service'),
   '/esync/boards': (_) => const ESyncPage(initialSection: 'boards'),
   '/hoopsync': (_) => const HoopSyncPage(),
+  '/hushlist': (_) => const HushlistPage(),
+  '/hushlist/app': (_) => const HushlistAppPage(),
   '/vestiary': (_) => const VestiaryPage(),
   '/marketpulse': (_) => const MarketPulsePage(),
   // My desk: the phone app's screens on a wide display.
@@ -100,6 +107,14 @@ final appRouter = GoRouter(
   // fallback — no redirect, so a mistyped/borrowed link doesn't bounce.
   errorBuilder: (context, state) => const HomePage(),
   routes: [
+    GoRoute(
+      path: '/hushlist/invite/:token',
+      pageBuilder: (context, state) => LineSweepPage(
+        path: state.uri.path,
+        builder: (_) => HushlistInvitePage(state.pathParameters['token']!),
+        line: productForPath('/hushlist')?.accent ?? SLColors.accent,
+      ),
+    ),
     for (final entry in pages.entries)
       GoRoute(
         path: entry.key,

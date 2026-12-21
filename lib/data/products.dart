@@ -262,6 +262,23 @@ const products = <Product>[
     ),
   ),
   Product(
+    name: 'Hushlist',
+    category: 'Gifting',
+    tagline: 'Wish loudly. Buy quietly.',
+    cluster: Cluster.people,
+    route: '/hushlist',
+    icon: 'assets/icons/hushlist.png',
+    ground: Color(0xFF17130F), // hushlist night paper
+    accent: Color(0xFFC13A31), // hushlist holly ribbon
+    story: Story(
+      problem:
+          "A shared wishlist shows the person it is for exactly what has been bought.",
+      mine:
+          "Two lists, one gift count: each of us adds what we want and the other quietly takes it, with no spoilers.",
+      mineLabel: 'What it is for',
+    ),
+  ),
+  Product(
     name: 'MarketPulse',
     category: 'Markets',
     tagline: 'The news, and what it could move.',

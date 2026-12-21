@@ -30,10 +30,10 @@ verified, cert provisioning).
 
 ## Design
 
-Dark, record-label world — the home page is Supremo Labs' catalog: every app is
-a numbered release (SL 001–SL 013), shown as spines in a crate with one sleeve
-pulled face-out in the product's own color (real app screen where one exists,
-typographic otherwise; forthcoming releases are blank keyline sleeves), then
-the Wall (a salon hang of pixel-art paintings, one per app, `lib/home/wall.dart`) and liner notes. Big Shoulders Display + Hanken Grotesk.
-Retired the living-web (mesh) hero in full. Shaped via `/impeccable`; see
+Dark, Bond-film world (`lib/home/bond.dart`). The home page opens on the
+study (`lib/home/study.dart`): a man stroking a cat behind a desk, drawn as
+HTML/SVG markup in a platform view (`study_markup.dart`, from
+`mockups/study/index.html`), with every app a case file fanned on the desk
+that opens a dossier. Below it, the Lineup film reel (`lib/home/lineup.dart`).
+Shaped via `/impeccable`; see
 `DESIGN.md`.

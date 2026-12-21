@@ -14,6 +14,24 @@
         "value": "material symbols rounded",
         "createdAt": "2026-09-25T23:48:57.691Z",
         "reason": "agent: FamFi app's icon set is Material rounded (juwa theme.dart juwaIcons)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "grotesk",
+        "createdAt": "2026-12-09T21:34:53.798Z",
+        "reason": "home page uses the Bond type set (lib/home/bond.dart: Bodoni Moda, Cormorant, Hanken); DESIGN.md predates it"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "bodoni moda",
+        "createdAt": "2026-12-09T21:34:53.829Z",
+        "reason": "home page uses the Bond type set (lib/home/bond.dart: Bodoni Moda, Cormorant, Hanken); DESIGN.md predates it"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "cormorant garamond",
+        "createdAt": "2026-12-09T21:34:53.859Z",
+        "reason": "home page uses the Bond type set (lib/home/bond.dart: Bodoni Moda, Cormorant, Hanken); DESIGN.md predates it"
       }
     ]
   }

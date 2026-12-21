@@ -7,33 +7,97 @@ import 'package:supremolabs/main.dart';
 import 'package:supremolabs/theme/sl_theme.dart';
 
 void main() {
-  testWidgets('home screen names every product', (WidgetTester tester) async {
+  testWidgets('home opens on the study and lays every app on the desk', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const SupremoLabsApp());
     await tester.pump();
 
-    // Nav wordmark and the masthead.
     expect(find.text('SUPREMO LABS'), findsWidgets);
+    expect(find.text('PICK UP A FILE'), findsOneWidget);
+    expect(find.textContaining('apps. One family.'), findsOneWidget);
     for (final p in products) {
-      // A shipped product is named more than once by design — an entry in
-      // the lineup and a node in the footer — so this asserts presence, not a
-      // single card. The web's own labels are painted on canvas and are
-      // deliberately invisible to this (and to assistive tech).
-      expect(find.text(p.name), findsWidgets, reason: '${p.name} is missing');
+      expect(
+        find.bySemanticsLabel(
+          RegExp('^${RegExp.escape(p.name)}, .*Open the file'),
+        ),
+        findsOneWidget,
+      );
     }
   });
 
-  testWidgets('only shipped products are offered as destinations', (
+  testWidgets('picking up a file opens its dossier, and it closes again', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(1440, 810);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const SupremoLabsApp());
+    await tester.pump(const Duration(seconds: 6));
+
+    final p = products.firstWhere((p) => p.story != null);
+    await tester.tap(
+      find.bySemanticsLabel(RegExp('^${RegExp.escape(p.name)}, .*Open the file')),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('THE TROUBLE'), findsOneWidget);
+
+    await tester.tap(find.text('CLOSE THE FILE'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('THE TROUBLE'), findsNothing);
+  });
+
+  testWidgets('the lineup centres the first release and offers only shipped '
+      'products as destinations', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const SupremoLabsApp());
     await tester.pump();
 
-    final live = products.where((p) => p.live).length;
-    // One "OUT NOW" per shipped release in the discography; everything else
-    // is named honestly as forthcoming rather than dressed up as a peer.
-    expect(find.text('OUT NOW'), findsNWidgets(live));
-    expect(find.text('FORTHCOMING'), findsNWidgets(products.length - live));
+    final first = products.first;
+    expect(find.text(first.name), findsWidgets);
+    expect(first.live, isTrue);
+    expect(find.text('OPEN THE FILE'), findsOneWidget);
   });
+
+  testWidgets('the reel moves on by itself after a one-second hold', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const SupremoLabsApp());
+    await tester.pump();
+    final second = 'SL 002 · ${products[1].category}'.toUpperCase();
+    expect(find.text(second), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1700));
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.text(second), findsOneWidget);
+  });
+
+  for (final size in const [Size(390, 844), Size(820, 1180), Size(1440, 900)]) {
+    testWidgets('home lays out without overflow at ${size.width.toInt()}w', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const SupremoLabsApp());
+      // Through the intro, a scroll into the lineup, and a few reel pages.
+      await tester.pump(const Duration(seconds: 4));
+      await tester.drag(
+        find.byType(SingleChildScrollView).first,
+        Offset(0, -size.height * 1.7),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test('every live product has a route registered, with a ground color', () {
     for (final p in products.where((p) => p.live)) {

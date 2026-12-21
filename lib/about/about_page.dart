@@ -22,6 +22,7 @@ class AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const SiteShell(
+      docScroll: true,
       children: [
         _AboutHero(),
         _Activity(),
@@ -40,33 +41,60 @@ class _AboutHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    final headlineSize = width < 640 ? 44.0 : 80.0;
-    return SLPage(
-      padding: EdgeInsets.fromLTRB(24, width < 640 ? 48 : 96, 24, 56),
-      child: FadeSlideIn(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Keeps the section at full measure; without it the Column
-            // shrink-wraps and the enclosing Center pushes it inward.
-            const SizedBox(width: double.infinity),
-            Text(
-              'One person.\nOne studio.',
-              style: SLType.display(headlineSize).copyWith(height: 0.95),
-            ),
-            const SizedBox(height: 24),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Text(
-                'Supremo Labs is built by a single founder who would rather '
-                'ship one considered product than ten unfinished ones. Every '
-                'app in the lineup passes through the same hands and the same '
-                'standard before it goes out.',
-                style: SLType.body(17),
-              ),
-            ),
-          ],
+    final narrow = width < 640;
+    final headlineSize = narrow ? 44.0 : 80.0;
+    final portrait = Container(
+      width: narrow ? 160 : 240,
+      height: narrow ? 160 : 240,
+      decoration: BoxDecoration(
+        border: Border.all(color: SLColors.hairline),
+        image: const DecorationImage(
+          image: AssetImage('assets/about/portrait.png'),
+          fit: BoxFit.cover,
         ),
+      ),
+    );
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'One person.\nOne studio.',
+          style: SLType.display(headlineSize).copyWith(height: 0.95),
+        ),
+        const SizedBox(height: 24),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Text(
+            'Supremo Labs is built by a single founder who would rather '
+            'ship one considered product than ten unfinished ones. Every '
+            'app in the lineup passes through the same hands and the same '
+            'standard before it goes out.',
+            style: SLType.body(17),
+          ),
+        ),
+      ],
+    );
+    return SLPage(
+      padding: EdgeInsets.fromLTRB(24, narrow ? 32 : 96, 24, 56),
+      child: FadeSlideIn(
+        child: narrow
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(width: double.infinity),
+                  text,
+                  const SizedBox(height: 32),
+                  portrait,
+                ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: text),
+                  const SizedBox(width: 56),
+                  portrait,
+                ],
+              ),
       ),
     );
   }

@@ -1,10 +1,10 @@
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:http/http.dart' as http;
 import 'products/marketpulse/mp_proxy.dart';
 import 'app/router.dart';
+import 'products/hushlist/doc/hl_doc.dart';
 import 'theme/sl_theme.dart';
 
 void main() async {
@@ -41,6 +41,10 @@ class SupremoLabsApp extends StatelessWidget {
       theme: slTheme(),
       scrollBehavior: _AppScrollBehavior(),
       routerConfig: appRouter,
+      // On a phone the canvas reaches past the window (see PageFrame). Framing the navigator itself, not each page, puts
+      // sheets and dialogs in the window too: a bottom sheet ends at the screen's bottom, not 256px below it.
+      builder: (context, child) =>
+          PageFrame(child: WindowFrame(color: null, child: child!)),
     );
   }
 }

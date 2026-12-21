@@ -235,19 +235,27 @@ final _apps = <String, _App>{
     [
       (
         'Who we are',
-        'NoteSync is made by Supremo Labs. Questions or requests: $_email.',
+        'NoteSync is made by Supremo Labs. Questions or requests: $_email. Updated December 16, 2026 for Active Sharing.',
       ),
       (
         'What we collect',
-        'Nothing. NoteSync has no accounts, analytics, advertising or tracking, and sends nothing to us or to third parties. $_noSell',
+        'Nothing, unless you turn on Active Sharing. NoteSync has no analytics, advertising or tracking, and notes never leave your device unless you share them or turn on iCloud. $_noSell',
+      ),
+      (
+        'Active Sharing (optional)',
+        'To share with other people you make an account with your email address, a password and a display name. We store these, your user ID, and only the notes, folders, calendar, habits or reminders you choose to share, plus who you shared them with, their roles and who is active in them. This is stored with Google Firebase (Authentication and Cloud Firestore) on our behalf, and is used only to run sharing. Everyone you share with can see that content and your display name. Ending a share deletes its content from our servers; people in it keep a copy on their own device.',
+      ),
+      (
+        'Deleting your account',
+        'In the app: Active Sharing, Delete account. This deletes your login, your display name and everything you shared, and removes you from shares you joined. Notes on your phone are not touched. You can also email $_email.',
       ),
       (
         'Your content',
-        'Notes, folders, habits, reminders, photos and voice memos are stored on your device only. If you turn on Sync to iCloud in Settings, that content is copied to your own iCloud account using Apple\'s iCloud; we cannot access it. If iCloud sync is off, deleting the app permanently removes your data.',
+        'Notes, folders, habits, reminders, photos and voice memos are stored on your device. If you turn on Sync to iCloud in Settings, that content is copied to your own iCloud account using Apple\'s iCloud; we cannot access it. If iCloud sync is off, deleting the app permanently removes your notes.',
       ),
       (
         'Permissions',
-        'Photos and Camera (add images to notes), Microphone (voice memos), Calendars (import events you choose) and Notifications (your reminders). Data from these stays on your device, except via iCloud sync if you enable it.',
+        'Photos and Camera (add images to notes), Microphone (voice memos), Calendars (import events you choose) and Notifications (your reminders). Data from these stays on your device, except via iCloud sync if you enable it, or if you put it in something you share.',
       ),
       _children,
       _changes,
@@ -259,8 +267,42 @@ final _apps = <String, _App>{
         'On your device. Turn on Sync to iCloud in Settings to also keep them in your own iCloud. Without iCloud sync, deleting the app deletes your notes, so turn it on before reinstalling or changing phones.',
       ),
       (
+        'How do I delete my sharing account?',
+        'Open Active Sharing, then tap Delete account and enter your password. Forgotten it? Use Forgot password on the sign-in screen, or email $_email.',
+      ),
+      (
         'Why does NoteSync ask for the microphone, camera or calendar?',
         'Only for voice memos, adding photos to notes, and importing events you pick. You can deny any of them and keep using the rest.',
+      ),
+    ],
+    [
+      (
+        'Agreeing to these terms',
+        'By using NoteSync you agree to these terms. NoteSync is made by Supremo Labs. If you do not agree, please do not use the app.',
+      ),
+      (
+        'Your content',
+        'Your notes stay yours and on your device. If you use Active Sharing you give us permission to store and show what you share to the people you chose, only for as long as it is shared. Ending a share or deleting your account removes it from our servers.',
+      ),
+      (
+        'Your account',
+        'An account is needed only for Active Sharing. Keep your sign-in secure; you are responsible for what happens under your account, and for what you share. You can delete it any time in Active Sharing, then Delete account.',
+      ),
+      (
+        'Use it fairly',
+        'Do not use sharing to send harassment, hate, spam, or anything illegal. We may remove shares or accounts that break these rules.',
+      ),
+      (
+        'Backups',
+        'Without Sync to iCloud, notes exist only on your device and are lost if the app is deleted. Keeping a backup is your responsibility.',
+      ),
+      (
+        'No warranty',
+        'NoteSync is provided as is. To the extent the law allows, Supremo Labs is not liable for lost notes or other indirect loss.',
+      ),
+      (
+        'Changes and contact',
+        'If these terms change, the date above changes. Questions: $_email.',
       ),
     ],
   ),

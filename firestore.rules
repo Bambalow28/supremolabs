@@ -1,0 +1,204 @@
+rules_version = '2';
+// Hushlist. The one promise: the person a gift is for can never read the claim
+// on it before the event opens. Every claim read below is gated on that.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function ev(eid) { return get(/databases/$(db)/documents/events/$(eid)).data; }
+    function member(eid) { return signedIn() && request.auth.uid in ev(eid).members; }
+    function opened(eid) { return request.time >= ev(eid).openOn; }
+
+    match /events/{eid} {
+      // The code is the key: anyone signed in who knows it can look the event
+      // up in order to join. Nothing lists events except by membership.
+      allow get: if signedIn();
+      allow list: if signedIn() && request.auth.uid in resource.data.members;
+
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.agreed == [request.auth.uid]
+        && request.resource.data.cap is int && request.resource.data.cap > 0
+        && request.resource.data.gifts is int && request.resource.data.gifts > 0
+        && request.resource.data.hidden == true;
+
+      allow update: if signedIn() && (
+        // The second person joins.
+        (resource.data.members.size() == 1
+          && !(request.auth.uid in resource.data.members)
+          && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names']))
+        // A member shakes on the rules.
+        || (request.auth.uid in resource.data.members
+          && !(request.auth.uid in resource.data.agreed)
+          && request.resource.data.agreed == resource.data.agreed.concat([request.auth.uid])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['agreed']))
+        // A member's count of gifts taken moves by one, never past the limit.
+        || (request.auth.uid in resource.data.members
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bought'])
+          && request.resource.data.bought.diff(resource.data.get('bought', {})).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.bought[request.auth.uid] is int
+          && request.resource.data.bought[request.auth.uid] >= 0
+          && request.resource.data.bought[request.auth.uid] <= resource.data.gifts)
+      );
+
+      match /wishes/{wid} {
+        allow read: if member(eid);
+        // Nothing is added until both have agreed to the rules.
+        allow create: if member(eid)
+          && request.resource.data.owner == request.auth.uid
+          && ev(eid).agreed.size() == 2;
+        allow update, delete: if member(eid)
+          && resource.data.owner == request.auth.uid
+          && request.resource.data.owner == resource.data.owner;
+      }
+
+      match /claims/{cid} {
+        // A claim is readable by whoever made it, and by the member it is for
+        // only once the event has opened.
+        allow read: if member(eid) && (resource.data.claimer == request.auth.uid || opened(eid));
+        allow create: if member(eid)
+          && request.resource.data.claimer == request.auth.uid
+          && request.resource.data.forUid != request.auth.uid
+          && request.resource.data.forUid in ev(eid).members
+          // The gift limit: the count written with this claim may not pass it.
+          && getAfter(/databases/$(db)/documents/events/$(eid)).data.get('bought', {}).get(request.auth.uid, 0) <= ev(eid).gifts
+          && !opened(eid);
+        allow delete: if member(eid) && resource.data.claimer == request.auth.uid && !opened(eid);
+      }
+
+      match /ratings/{rid} {
+        allow read: if member(eid) && opened(eid);
+        allow write: if member(eid) && opened(eid) && request.resource.data.forUid == request.auth.uid;
+      }
+    }
+
+    // Invitations. Made only by the sendInvite function. The token in the link
+    // is the key to one invite, so reading it needs no sign-in (the page shows
+    // who is asking before it asks you to log in). Only the person it was sent
+    // to can answer, and only once.
+    match /invites/{token} {
+      allow get: if true;
+      allow list: if signedIn() && request.auth.token.email != null
+        && (resource.data.from == request.auth.uid
+          || resource.data.to == request.auth.token.email.lower());
+      allow update: if signedIn() && request.auth.token.email != null
+        && resource.data.status == 'pending'
+        && resource.data.to == request.auth.token.email.lower()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'by'])
+        && request.resource.data.status in ['accepted', 'declined']
+        && request.resource.data.by == request.auth.uid;
+      allow delete: if signedIn() && resource.data.from == request.auth.uid;
+    }
+
+    // Home-page radar: one tiny doc per open tab, so the hero can show who is
+    // here. Public by design and shaped hard: a position and two timestamps,
+    // nothing else, and a tab can only refresh its own timestamps. A TTL policy
+    // on `exp` (console: Firestore > TTL) clears the leftovers.
+    match /presence/{sid} {
+      allow read: if true;
+      allow create: if sid.size() <= 24
+        && request.resource.data.keys().hasOnly(['a', 'r', 't', 'exp'])
+        && request.resource.data.a is number && request.resource.data.a >= 0 && request.resource.data.a <= 1
+        && request.resource.data.r is number && request.resource.data.r >= 0 && request.resource.data.r <= 1
+        && request.resource.data.t == request.time
+        && request.resource.data.exp is timestamp;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['t', 'exp'])
+        && request.resource.data.t == request.time
+        && request.resource.data.exp is timestamp;
+      // A tab leaving takes itself off the radar. Anyone could delete anyone's
+      // dot (ids are readable); a dot is not worth guarding.
+      allow delete: if true;
+    }
+
+    // ==== NoteSync Active Sharing =========================================
+    // Collections are prefixed ns_ so they sit beside other products' data in
+    // a shared project. Source of truth: notesync/firestore.rules.
+    function nsShare(sid) { return get(/databases/$(db)/documents/ns_shares/$(sid)).data; }
+    function nsMember(sid) { return signedIn() && request.auth.uid in nsShare(sid).memberUids; }
+    function nsCanEdit(sid) { return nsMember(sid) && nsShare(sid).members[request.auth.uid].role == 'edit'; }
+    function nsInvite(code) { return get(/databases/$(db)/documents/ns_invites/$(code)).data; }
+
+    match /ns_shares/{sid} {
+      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid]
+        && request.resource.data.members.keys().hasOnly([request.auth.uid])
+        && request.resource.data.kind in ['note', 'folder', 'calendar', 'habit', 'reminders']
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200;
+
+      allow update: if signedIn() && (
+        // The owner manages people, roles, the title and ending the share.
+        (resource.data.owner == request.auth.uid
+          && request.resource.data.owner == request.auth.uid
+          && request.auth.uid in request.resource.data.memberUids
+          && request.resource.data.memberUids.size() <= 5)
+        // A member leaves.
+        || (request.auth.uid in resource.data.memberUids
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'members'])
+          && !(request.auth.uid in request.resource.data.memberUids)
+          && request.resource.data.memberUids.size() == resource.data.memberUids.size() - 1
+          && resource.data.memberUids.hasAll(request.resource.data.memberUids)
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]))
+        // A person joins with a live, unused code, which is spent in the same batch.
+        || (!(request.auth.uid in resource.data.memberUids)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'members', 'joinedWith'])
+          && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
+          && request.resource.data.memberUids.size() <= 5
+          && request.resource.data.memberUids.hasAll(resource.data.memberUids)
+          && request.auth.uid in request.resource.data.memberUids
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid])
+          && nsInvite(request.resource.data.joinedWith).sid == sid
+          && nsInvite(request.resource.data.joinedWith).used == false
+          && nsInvite(request.resource.data.joinedWith).expires > request.time
+          && request.resource.data.members[request.auth.uid].role == nsInvite(request.resource.data.joinedWith).role
+          && request.resource.data.members[request.auth.uid].hue == nsInvite(request.resource.data.joinedWith).hue
+          && getAfter(/databases/$(db)/documents/ns_invites/$(request.resource.data.joinedWith)).data.used == true)
+      );
+
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      match /items/{iid} {
+        allow read: if nsMember(sid);
+        allow create: if nsCanEdit(sid)
+          && request.resource.data.keys().hasOnly(['kind', 'json', 'by', 'at', 'done'])
+          && request.resource.data.by == request.auth.uid;
+        // Habit ticks are per person: an update may only touch your own.
+        allow update: if nsCanEdit(sid)
+          && request.resource.data.keys().hasOnly(['kind', 'json', 'by', 'at', 'done'])
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.get('done', {}).diff(resource.data.get('done', {})).affectedKeys().hasOnly([request.auth.uid]);
+        allow delete: if nsCanEdit(sid);
+      }
+
+      match /presence/{pid} {
+        allow read: if nsMember(sid);
+        allow write: if nsMember(sid) && pid == request.auth.uid;
+      }
+    }
+
+    // A code is the key to one share: anyone signed in who knows it can read it
+    // to join; only its maker can list or cancel it. It works once.
+    match /ns_invites/{code} {
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.by == request.auth.uid;
+      allow create: if signedIn()
+        && code.size() == 8
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.used == false
+        && request.resource.data.expires is timestamp
+        && request.resource.data.expires <= request.time + duration.value(8, 'd')
+        && nsShare(request.resource.data.sid).owner == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.used == false
+        && resource.data.expires > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy'])
+        && request.resource.data.used == true
+        && request.resource.data.usedBy == request.auth.uid;
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+    // ==== end NoteSync Active Sharing =====================================
+  }
+}

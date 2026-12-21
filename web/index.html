@@ -47,6 +47,35 @@
   <meta name="twitter:title" content="Supremo Labs — an independent label for apps.">
   <meta name="twitter:description" content="WorkIt, TravelSync, PlanSync, NoteSync, and more — every release designed, built, and shipped end to end by one person.">
   <meta name="twitter:image" content="https://supremolabs.com/social_preview.png">
+  <script>
+    // Hushlist and the home page on a phone or tablet: before the first paint, tell Safari what colour its bars sit over and let the page reach
+    // under them (viewport-fit=cover). Late, from the app, Safari keeps the white it started with. See flutter_bootstrap.js.
+    (function () {
+      var home = location.pathname === '/' || location.pathname === '/about';
+      if (!(home || location.pathname.startsWith('/hushlist')) || !matchMedia('(pointer: coarse)').matches) return;
+      var dark = home || matchMedia('(prefers-color-scheme: dark)').matches;
+      var c = home ? '#050505' : dark ? '#17130f' : '#f4ecdf';
+      var d = document.documentElement;
+      d.classList.add('hl-mount');
+      d.style.backgroundColor = c;
+      d.style.colorScheme = dark ? 'dark' : 'light';
+      function meta(n, v) { var e = document.createElement('meta'); e.name = n; e.content = v; document.head.append(e); }
+      meta('viewport', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+      meta('theme-color', c);
+    })();
+  </script>
+  <style>
+    /* Hushlist on a phone or tablet (flutter_bootstrap.js sets hl-mount): the page scrolls, not the app, so Safari's bars float and
+       fold away; the canvas rides along in it, reaching 256px past the window at each end. Nothing here applies to other pages. */
+    html.hl-mount { overflow: hidden; }
+    html.hl-mount body { margin: 0; }
+    html.hl-mount #hl-app { position: absolute; top: -256px; left: 0; width: 100%; height: calc(100lvh + 512px); will-change: transform; }
+    html.hl-mount.hl-doc { overflow: auto; }
+    html.hl-mount.hl-doc body { position: relative; overflow: clip; }
+    html.hl-mount.hl-doc flutter-view { touch-action: pan-y !important; }
+    /* While an event's tabs show, the canvas holds still and the app redraws the page under them, so the tabs never move. */
+    html.hl-mount.hl-doc.hl-pin #hl-app { position: fixed; transform: none !important; }
+  </style>
 </head>
 <body>
   <!--

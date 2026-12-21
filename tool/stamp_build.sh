@@ -6,3 +6,4 @@ STAMP=$(date +%s)
 perl -pi -e "s/__BUILD__/$STAMP/g" build/web/index.html
 mkdir -p "build/web/b/$STAMP"
 cp -R build/web/assets "build/web/b/$STAMP/assets"
+python3 tool/seo.py
