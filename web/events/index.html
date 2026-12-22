@@ -108,7 +108,7 @@ textarea{resize:vertical;min-height:76px}
 }
 
 /* ---------- the invitation (sizes in cqw so phone preview and full page match) ---------- */
-.guest{min-height:100dvh;background:#dbe4f1;display:flex;justify-content:center}
+.guest{min-height:100dvh;background:radial-gradient(90% 62% at 50% 112%,#ff8a5c 0,#ff5d6c 22%,#b32f7d 46%,transparent 74%) fixed,linear-gradient(#150829,#2c1054 55%,#4a1766) fixed;display:flex;justify-content:center}
 .guest>.invite{width:min(100%,460px);min-height:100dvh;box-shadow:0 24px 60px -12px rgba(21,42,74,.18)}
 .invite{container-type:inline-size;background:var(--white);color:var(--delft-deep);font-family:var(--fell);text-align:center;position:relative;overflow:clip}
 .engraving{filter:url(#delft);mix-blend-mode:multiply;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent 100%);mask-image:radial-gradient(closest-side,#000 72%,transparent 100%);position:absolute}
@@ -293,7 +293,7 @@ textarea{resize:vertical;min-height:76px}
 .top .tabs{margin-left:8px}
 .quiet{border:0;background:none;padding:6px 0;font-weight:600;color:var(--ink-2);cursor:pointer;text-decoration:none;white-space:nowrap}
 .quiet:hover{color:var(--delft-deep);text-decoration:underline;text-underline-offset:3px}
-main.center{text-align:center;padding-top:18vh}
+main.center{text-align:center}
 /* ---------- home: an evening party the envelope arrives into ----------
    THESIS: the page is the party; the envelope is the way in. Refuses the centred headline + phone + three cards.
    OWN-WORLD: dusk plum-to-coral sky, string lights, paper lanterns, confetti, then awning-scalloped fields of coral, marigold and deep teal.
@@ -419,6 +419,8 @@ main.signin{position:relative;max-width:none;min-height:100svh;display:grid;plac
 .letter h1{margin-top:20px;font:800 34px/1.05 'Bricolage Grotesque',var(--ui);letter-spacing:-.025em;color:#2a1036;text-wrap:balance}
 .letter .sub{margin:10px 0 0;color:#5d4468}
 .letter form{display:grid;gap:12px;text-align:left}
+.letter form:only-of-type{margin-top:18px;margin-bottom:8px}
+.letter .or+form{margin:0}
 .letter .btn{width:100%;padding:11px 18px;font-size:16px;background:#3b1359;border-color:#3b1359}
 .letter .btn:hover{background:#56207f}
 .letter .btn.ghost{background:transparent;color:#3b1359;border:2px solid #d9c4e6}
@@ -461,6 +463,40 @@ main.mine{position:relative;max-width:none;min-height:100svh;padding:120px max(1
 .new svg{width:130px;height:140px}
 .new span{font:500 15px var(--ui);color:#f4e6ff}
 .saved{color:var(--ink-2);font-size:13px;margin-left:8px}
+/* design, guests, replies: the same evening, with the work on cream paper */
+body.studio{min-height:100svh;background:linear-gradient(#150829,#2c1054 420px,#3b1359)}
+body.studio .top{position:relative;z-index:5}
+.strings{position:absolute;inset:0 0 auto;height:150px;opacity:.75}
+main.studio{position:relative;color:#fff6e8;padding-top:24px}
+.dusk .tabs a{color:#f4e6ff}.dusk .tabs a:hover{background:rgba(255,246,232,.14)}
+.dusk .tabs a[aria-current]{background:#ffc247;color:#2a1036}
+.studio .row-head h1{font:800 clamp(32px,4.6vw,52px)/1.05 'Bricolage Grotesque',var(--ui);letter-spacing:-.025em;color:#fff6e8}
+.studio .row-head .sub,.studio .row-head .saved{color:#e9d8fa}
+.studio .row-head .btn{background:#ffc247;border-color:#ffc247;color:#2a1036}.studio .row-head .btn:hover{background:#ffd479}
+.studio :is(.group,.list,.add,.share-link){--delft-deep:#3b1359;--delft:#56207f;--ink:#2a1036;--ink-2:#5d4468;--rule:#e6d3bd;--mist:#f3e6f7;
+  background:#fff6e8;color:#2a1036;border:0;border-radius:24px;box-shadow:0 30px 44px -30px rgba(10,2,22,.85)}
+.studio .group{padding:22px;margin-bottom:22px}
+.studio .tpl{flex:1 1 0;max-width:148px;min-width:0;color:#2a1036}
+.studio .group h2{font:800 22px/1.2 'Bricolage Grotesque',var(--ui);color:#3b1359}
+.studio :is(.add,.share-link){padding:18px}
+.studio label input,.studio label textarea,.studio .share-link input{border:2px solid var(--rule);background:#fff;color:#2a1036}
+.studio :is(input,textarea):focus-visible{outline:3px solid #b32f7d;outline-offset:1px}
+.studio .list{padding:4px 0}
+.studio .bar{background:rgba(255,246,232,.16);height:18px}
+.studio .bar i.s-yes{color:#7ee0b8}.studio .bar i.s-maybe{color:#ffd98a}.studio .bar i.s-no{color:#ff8fa3}
+.studio .bar i.s-seen{color:#8fc3ff}.studio .bar i.s-unseen{color:#8d74b8}.studio .bar i.s-unsent{color:transparent}
+.studio .filters button{background:#fff6e8;border-color:#fff6e8;color:#2a1036;border-radius:18px}
+.studio .filters button[aria-pressed=true]{background:#ffc247;border-color:#ffc247;color:#2a1036}
+.studio .seg button{color:#f4e6ff}
+.studio .seg button[aria-pressed=true]{background:#ffc247;color:#2a1036}
+.studio .phone{border-color:#12061f;box-shadow:0 40px 60px -30px rgba(10,2,22,.85),0 20px 70px -20px rgba(255,138,92,.45)}
+/* loading and message screens */
+main.center{max-width:none;min-height:100svh;display:grid;place-content:center;justify-items:center;padding:96px 24px 48px;color:#fff6e8;
+  background:radial-gradient(90% 55% at 50% 112%,#ff8a5c 0,#ff5d6c 22%,#b32f7d 46%,transparent 74%),linear-gradient(#150829,#2c1054 55%,#4a1766)}
+main.center h1{font:800 clamp(30px,5vw,48px)/1.1 'Bricolage Grotesque',var(--ui);letter-spacing:-.025em;color:#fff6e8;max-width:18ch;text-wrap:balance}
+main.center .sub{color:#f4e6ff;font-size:18px;margin-top:12px}
+main.center>svg{width:150px;height:160px;margin-bottom:12px}
+main.center .btn{background:#ffc247;border-color:#ffc247;color:#2a1036;margin-top:8px;padding:13px 24px}
 @media (max-width:620px){
   .top{flex-wrap:wrap;height:auto;min-height:64px;padding:8px 12px;row-gap:4px}
   .top .tabs{order:3;width:100%;margin:0;justify-content:center}
@@ -811,7 +847,7 @@ setInterval(()=>$$('.count[data-to]').forEach(c=>{
 const mine=()=>'iv-guest-'+E.id;
 const recall=()=>{try{return JSON.parse(localStorage.getItem(mine()))}catch{return null}};
 const remember=g=>{try{localStorage.setItem(mine(),JSON.stringify(g))}catch{}};
-const notice=(title,line,label='Events home',href='#')=>{$('#app').innerHTML=`<main class="center"><h1>${title}</h1><p class="sub">${line}</p><p><a class="btn" href="${esc(href)}">${label}</a></p></main>`};
+const notice=(title,line,label='Events home',href='#')=>{$('#app').innerHTML=`<main class="center">${teddy('sad')}<h1>${title}</h1><p class="sub">${line}</p><p><a class="btn" href="${esc(href)}">${label}</a></p></main>`};
 
 async function loadEvent(id){
   const snap=await getDoc(eventRef(id));
@@ -838,10 +874,18 @@ function showInvite(g){
 }
 // one link for everyone: the name tells the host who opened it
 function namePage(){
-  $('#app').innerHTML=`<div class="guest"><div class="invite t-${E.template}"><section class="rsvp"><div><h3>Welcome</h3><p class="body-t">Tell us who you are to open your invitation.</p>
-    <form><label>Your name or family name<input name="who" maxlength="60" autocomplete="name" required></label><button class="btn">Open invitation</button></form></div></section></div></div>`;
-  $('.rsvp form').onsubmit=async ev=>{ev.preventDefault();const name=ev.target.who.value.trim();if(!name)return;
-    const button=$('.rsvp button'); button.disabled=true;
+  $('#app').innerHTML=`<main class="signin">
+    <div class="decor" aria-hidden="true">${confettiRain(18)}${lights()}${lantern('#ff6b57','7%','130px',62,4.2,0,'far')}${lantern('#7ee0b8','87%','170px',54,4.8,0,'far')}</div>
+    <div class="gate"><div class="peeker" aria-hidden="true">${teddy('happy','bear-in')}</div>
+    <div class="letter">
+      <svg class="flap" viewBox="0 0 440 84" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H440L232 78Q220 83 208 78Z" fill="#f6e3bd"/></svg><span class="wax" aria-hidden="true">${esc([...(E.name||'E')][0].toUpperCase())}</span>
+      <h1>You’re invited</h1><p class="sub">Tell us who you are to open your invitation.</p>
+      <form><label>Your name or family name<input name="who" maxlength="60" autocomplete="name" required></label><button class="btn">Open invitation</button></form>
+    </div></div>
+    <svg class="hills" viewBox="0 0 1200 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 76Q170 24 360 70T760 64T1200 52V130H0z" fill="#3b1359" opacity=".75"/><path d="M0 110Q240 66 520 104T1200 92V130H0z" fill="#2a0b45"/></svg>
+  </main>`;
+  $('.letter form').onsubmit=async ev=>{ev.preventDefault();const name=ev.target.who.value.trim();if(!name)return;
+    const button=$('.letter button'); button.disabled=true;
     const g={id:guestId(name),name,reply:null,count:1,note:''}, ref=guestRef(E.id,g.id), t=Date.now();
     try{
       // name already on the list: just mark it viewed. Otherwise (the update is refused) create it.
@@ -1210,7 +1254,7 @@ async function eventPage(id,tab,turn){
     E=e;view='invite';filter='all';
   }
   guests=[];
-  shell(`<main>${page()}</main>`,`<nav class="tabs">${Object.entries(PAGES).map(([k,p])=>`<a href="#e/${esc(id)}/${k}" ${k===tab?'aria-current="page"':''}>${p[2]}</a>`).join('')}</nav>`);
+  shell(`<div class="decor strings" aria-hidden="true">${lights()}</div><main class="studio">${page()}</main>`,`<nav class="tabs">${Object.entries(PAGES).map(([k,p])=>`<a href="#e/${esc(id)}/${k}" ${k===tab?'aria-current="page"':''}>${p[2]}</a>`).join('')}</nav>`);
   bindPage();
   if(fill)stopGuests=onSnapshot(guestsRef(id),snap=>{if(turn!==turns)return;guests=snap.docs.map(toGuest);fill()},err=>{console.warn(err);toast('Live updates stopped. Reload the page.')});
 }
@@ -1222,7 +1266,8 @@ async function render(){
   stopGuests();stopGuests=()=>{};$('.result')?.remove();
   flush();
   const [r,a,b]=location.hash.slice(1).split('/');
-  document.body.classList.toggle('dusk',!r||r==='signin'||r==='my');
+  document.body.classList.toggle('dusk',r!=='i');
+  document.body.classList.toggle('studio',r==='e');
   if(r==='i')return guestPage(a,turn);
   if(!ready)return;
   if(!r)return homePage();
