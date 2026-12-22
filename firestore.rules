@@ -200,5 +200,44 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.by == request.auth.uid;
     }
     // ==== end NoteSync Active Sharing =====================================
+
+    // ==== Events (supremolabs.com/events, web/events/index.html) ==========
+    // The event id in the link is the key: anyone holding it can read that one
+    // invitation. Only its organizer can list, change or delete it, or read
+    // the guest list. Guests have no account.
+    match /iv_events/{eid} {
+      allow get: if true;
+      allow list: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      allow update: if signedIn() && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == resource.data.owner;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      // One doc per guest name. A guest can add their name and answer for it,
+      // but can never read the list. ponytail: anyone with the link can answer
+      // under someone else's name; per-guest links if that ever matters.
+      match /guests/{gid} {
+        function owns() {
+          return signedIn() && get(/databases/$(db)/documents/iv_events/$(eid)).data.owner == request.auth.uid;
+        }
+        function valid(g) {
+          return g.keys().hasOnly(['name', 'sentAt', 'viewedAt', 'repliedAt', 'reply', 'count', 'note'])
+            && g.name is string && g.name.size() > 0 && g.name.size() <= 60
+            && g.note is string && g.note.size() <= 240
+            && g.reply in [null, 'yes', 'maybe', 'no']
+            && g.count is int && g.count >= 1 && g.count <= 20
+            && (g.sentAt == null || g.sentAt is int)
+            && (g.viewedAt == null || g.viewedAt is int)
+            && (g.repliedAt == null || g.repliedAt is int);
+        }
+        allow read, delete: if owns();
+        allow create: if valid(request.resource.data) && gid.matches('g_.*') && gid.size() <= 80
+          && (owns() || (exists(/databases/$(db)/documents/iv_events/$(eid)) && request.resource.data.reply == null));
+        allow update: if valid(request.resource.data) && (owns()
+          || request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['viewedAt', 'reply', 'count', 'note', 'repliedAt']));
+      }
+    }
+    // ==== end Events ======================================================
   }
 }

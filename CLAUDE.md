@@ -28,6 +28,15 @@ within this app, styled to match that product's own site/branding (e.g.
 out. Custom domain `supremolabs.com` is connected via Firebase Hosting (DNS
 verified, cert provisioning).
 
+## Events (/events)
+
+Not Flutter: one static page, `web/events/index.html` (invitations + RSVP),
+served ahead of the SPA rewrite. Data is `iv_events/{id}` and its `guests`
+in this project's Firestore; rules are the Events block in `firestore.rules`
+(`events/*` there is Hushlist's). Deploy rules with
+`firebase deploy --only firestore:rules`. Keep scripts inline (Cloudflare
+caches `.js` for 4h). `mockups/events/` is the old localStorage mockup.
+
 ## Design
 
 Dark, Bond-film world (`lib/home/bond.dart`). The home page opens on the
